@@ -1889,7 +1889,14 @@ def import_icf2db():
         row.save()
 
 # arvutab maatriksi level1 d x b m22rajatega
-def calc_dblevel1_qualifiers(codeset):
+def calc_dblevel1_qualifiers(
+        codeset: list
+    ) -> dict:
+    """ 
+    Arvutab maatriksi level1 d x b m22rajatega.
+    Võtab koodipaaride listi, kus iga element on kujul ['d110.1', 'b210.2']
+    Tagastab dicti, kus iga d koodi kohta on d_qualifier ja iga b koodi kohta on b_qualifier.
+    """
     rfk_set = dict()
     for d_code in range(1, 10):
         rfk_set[f'd{d_code}'] = dict()
@@ -1939,9 +1946,10 @@ def calc_dlevel1_max(db_level1_dict):
 def get_icf_calcs_prt(request):
     params = request.GET.get('params', '')
     if params:
-        codeset = json.loads(params)
+        codeset = json.loads(params) # [['d110.2', 'b2400.2']]
     else:
         codeset = []
+    print(codeset)
 
     db_level1_dict = calc_dblevel1_qualifiers(codeset)
     d_level1_max = calc_dlevel1_max(db_level1_dict)
@@ -1952,8 +1960,6 @@ def get_icf_calcs_prt(request):
             'd_level1_max': d_level1_max
         }
     )
-
-
 
     b_level2_dict = calc_blevel2_qualifiers(codeset)
     b_level2_matrix = render_to_string(
