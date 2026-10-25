@@ -29,7 +29,7 @@ config.read(BASE_DIR / 'rfk' / 'settings.ini')
 SECRET_KEY = config['django']['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config['django'].getboolean('DEBUG', fallback=False)
 
 ALLOWED_HOSTS = [
     'localhost', '127.0.0.1',
