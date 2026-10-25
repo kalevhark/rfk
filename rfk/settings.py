@@ -32,9 +32,11 @@ SECRET_KEY = config['django']['SECRET_KEY']
 DEBUG = config['django'].getboolean('DEBUG', fallback=False)
 
 ALLOWED_HOSTS = [
-    'localhost', '127.0.0.1',
-    'rfk.ee', 'www.rfk.ee', '18.217.179.154',
-    'test.valgalinn.ee', '63.33.55.93'
+    # 'localhost', '127.0.0.1',
+    'rfk.ee', 'www.rfk.ee', # '18.217.179.154',
+    '63.33.55.93', # t4g.small
+    '127.0.0.1', 'localhost',
+    'testserver',
 ]
 
 # Application definition
