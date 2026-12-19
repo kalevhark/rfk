@@ -52,7 +52,7 @@ class RFKQuerySet(models.QuerySet):
         )
         if min_rank:
             qs = qs.filter(rank__gte=min_rank)
-        return qs.order_by("-rank", "-updated_at")
+        return qs.order_by("-rank")
 
     def search_with_highlight(self, user_input: str, **kw):
         """Rank on lemmas, but highlight the ORIGINAL Estonian surface forms."""
@@ -63,8 +63,17 @@ class RFKQuerySet(models.QuerySet):
         return (
             self.annotate(
                 rank=SearchRank(F("search_vector"), query),
-                headline=SearchHeadline(
-                    "body",
+                translated_title_marked=SearchHeadline(
+                    "Translated_title",
+                    SearchQuery(
+                        " | ".join(lemmatize_query(user_input)),
+                        search_type="raw", config=CONFIG,
+                    ),
+                    # start_sel="<mark>", stop_sel="</mark>",
+                    max_words=40, min_words=20, config=CONFIG,
+                ),
+                translated_description_marked=SearchHeadline(
+                    "Translated_description",
                     SearchQuery(
                         " | ".join(lemmatize_query(user_input)),
                         search_type="raw", config=CONFIG,

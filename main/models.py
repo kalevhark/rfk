@@ -2,8 +2,8 @@ from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 
-# from .managers import RFKQuerySet
-# from .nlp import lemmatized_text
+from .managers import RFKQuerySet
+from .nlp import lemmatized_text
 
 # Create your models here.
 class RFK(models.Model):
@@ -32,9 +32,12 @@ class RFK(models.Model):
     # EstNLTK output – what we actually search against
     Translated_title_lemmas = models.TextField(blank=True, editable=False)
     Translated_description_lemmas = models.TextField(blank=True, editable=False)
+    Translated_title_lemma_map = models.JSONField(default=list, editable=False)
+    Translated_description_lemma_map  = models.JSONField(default=list, editable=False)
+
     search_vector = SearchVectorField(null=True, editable=False)
 
-    # objects = RFKQuerySet.as_manager()
+    objects = RFKQuerySet.as_manager()
 
     def __str__(self):
         return self.code
@@ -47,11 +50,11 @@ class RFK(models.Model):
             GinIndex(fields=["search_vector"], name="document_sv_gin"),
         ]
 
-    # def build_lemmas(self) -> None:
-    #     self.Translated_title_lemmas = lemmatized_text(self.title)
-    #     self.Translated_description_lemmas = lemmatized_text(self.body)
+    def build_lemmas(self) -> None:
+        self.Translated_title_lemmas = lemmatized_text(self.Translated_title)
+        self.Translated_description_lemmas = lemmatized_text(self.Translated_description)
 
-    # def save(self, *args, **kwargs):
-    #     self.build_lemmas()
-    #     super().save(*args, **kwargs)
-    #     type(self).objects.filter(pk=self.pk).update_search_vector()
+    def save(self, *args, **kwargs):
+        self.build_lemmas()
+        super().save(*args, **kwargs)
+        type(self).objects.filter(pk=self.pk).update_search_vector()
