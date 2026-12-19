@@ -30,8 +30,10 @@ class RFK(models.Model):
     Translated_exclusions = models.TextField() # 'Translated_exclusions': ''
 
     # EstNLTK output – what we actually search against
+    code_lemmas = models.TextField(blank=True, editable=False)
     Translated_title_lemmas = models.TextField(blank=True, editable=False)
     Translated_description_lemmas = models.TextField(blank=True, editable=False)
+    code_lemma_map = models.JSONField(default=list, editable=False)
     Translated_title_lemma_map = models.JSONField(default=list, editable=False)
     Translated_description_lemma_map  = models.JSONField(default=list, editable=False)
 

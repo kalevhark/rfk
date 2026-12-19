@@ -1,6 +1,6 @@
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db import models
-from django.db.models import F, Value
+from django.db.models import F, Q, Value
 from .highlight import make_headline, match_spans
 from .nlp import lemmatize_query
 
@@ -24,9 +24,13 @@ class RFKQuerySet(models.QuerySet):
     """
 
     def update_search_vector(self):
-        return self.update(search_vector=(
-            SearchVector("Translated_title_lemmas", weight="A", config=CONFIG)
-          + SearchVector("Translated_description_lemmas",  weight="B", config=CONFIG)))
+        return self.update(
+            search_vector=(
+                SearchVector("code", weight="A", config=CONFIG)
+                + SearchVector("Translated_title_lemmas", weight="B", config=CONFIG)
+                + SearchVector("Translated_description_lemmas",  weight="C", config=CONFIG)
+            )
+        )
 
     @staticmethod
     def _tsquery(user_input, *, mode="and", prefix=True):
@@ -43,21 +47,30 @@ class RFKQuerySet(models.QuerySet):
         q = self._tsquery(user_input, mode=mode)
         if q is None:
             return self.none()
-        return (self.annotate(rank=SearchRank(F("search_vector"), q, normalization=Value(32)))
-                    .filter(search_vector=q)
-                    .order_by("-rank"))
+        q_in_fields = (
+            self.annotate(
+                rank=SearchRank(
+                    F("search_vector"), 
+                    q, 
+                    normalization=Value(32)
+                )
+            )
+            .filter(search_vector=q)
+            .order_by("-rank")
+        )
+        return q_in_fields
 
     # ---- highlighting happens on the PAGE only, never on the whole result set ----
     def highlight(
-            self, 
-            user_input, *, 
-            mode="or", 
-            prefix=True, 
-            fields=("Translated_description", "Translated_title"),
-            radius=6, 
-            max_fragments=3, 
-            mark_all_matches=False
-        ):
+        self, 
+        user_input, *, 
+        mode="or", 
+        prefix=True, 
+        fields=("Translated_description", "Translated_title"),
+        radius=6, 
+        max_fragments=3, 
+        mark_all_matches=False
+    ):
         """
         Returns a *list* of objects with .headline_<field> attributes.
         mark_all_matches=True -> every matching lemma in the full text is marked.
