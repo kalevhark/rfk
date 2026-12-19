@@ -5,6 +5,22 @@ from django.db import models
 from .managers import RFKQuerySet
 from .nlp import lemma_map, lemmatized_text
 
+# helpers
+def lemma_fake_map_for_code(code: str) -> list[list]:
+    """
+    moodusta code kohta fake lemmade map
+    [[0, 2, ['d4']], [0, 3, ['d45']], [0, 4, ['d450']],]
+    """
+    code_length = len(code)
+    lemma_fake_map = []
+    for start in range(code_length):
+        for end in range(start+1, code_length+1):
+            slice = code[start:end]
+            if len(slice) > 1:
+                lemma_fake_map.append([start, end, [slice]])
+    return lemma_fake_map
+
+    
 # Create your models here.
 class RFK(models.Model):
     version = models.CharField(max_length=6) # 'version': 'ICFEN2',
@@ -53,8 +69,10 @@ class RFK(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        self.code_lemma_map = lemma_fake_map_for_code(self.code)
         self.Translated_title_lemma_map = lemma_map(self.Translated_title)
         self.Translated_description_lemma_map  = lemma_map(self.Translated_description)
+        self.code_lemmas = " ".join(l[2][0] for l in self.code_lemma_map)
         self.Translated_title_lemmas = " ".join(l[2][0] for l in self.Translated_title_lemma_map)
         self.Translated_description_lemmas  = " ".join(l[2][0] for l in self.Translated_description_lemma_map)
         super().save(*args, **kwargs)

@@ -26,7 +26,7 @@ class RFKQuerySet(models.QuerySet):
     def update_search_vector(self):
         return self.update(
             search_vector=(
-                SearchVector("code", weight="A", config=CONFIG)
+                SearchVector("code_lemmas", weight="A", config=CONFIG)
                 + SearchVector("Translated_title_lemmas", weight="B", config=CONFIG)
                 + SearchVector("Translated_description_lemmas",  weight="C", config=CONFIG)
             )
@@ -66,7 +66,7 @@ class RFKQuerySet(models.QuerySet):
         user_input, *, 
         mode="or", 
         prefix=True, 
-        fields=("Translated_description", "Translated_title"),
+        fields=("code", "Translated_description", "Translated_title"),
         radius=6, 
         max_fragments=3, 
         mark_all_matches=False
