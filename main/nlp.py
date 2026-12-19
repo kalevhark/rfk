@@ -1,69 +1,53 @@
-import re
-import threading
+import re, threading
 from functools import lru_cache
-
 from estnltk import Text
 
 _local = threading.local()
-
-# Characters that would break tsquery `raw` syntax
 _TSQUERY_UNSAFE = re.compile(r"[^\w\-]", re.UNICODE)
-
-# Estonian function words that add noise to the index
-STOPWORDS = {
-    "ja", "või", "ning", "aga", "et", "kui", "see", "olema", "ka", "veel",
-    "siis", "kuid", "ei", "mis", "kes", "oma", "ta", "ma", "sa", "me",
-}
-
-# Punctuation / numeral POS tags from Vabamorf we do not want to index
+STOPWORDS = {"ja","või","ning","aga","et","kui","see","olema","ka","veel","siis","kuid","ei","mis","kes","oma"}
 SKIP_POS = {"Z"}
 
-def _analyser():
-    """One Text pipeline warm-up per thread (Vabamorf is not thread-safe)."""
+def _warm():
     if not getattr(_local, "warm", False):
         Text("soojendus").tag_layer("morph_analysis")
         _local.warm = True
-    return Text
 
-def lemmatize(text: str, *, split_compounds: bool = True) -> list[str]:
+def _clean(lemma: str) -> str:
+    return _TSQUERY_UNSAFE.sub("", lemma.lower().replace("_", "").replace("=", ""))
+
+
+def lemma_map(text: str, *, split_compounds: bool = True) -> list[list]:
     """
-    Estonian text -> list of lemmas (position-preserving, so phrase search works).
-
-    'Puudega inimeste kaartide väljastamine' ->
-        ['puue', 'inimene', 'kaart', 'väljastamine', ...]
+    [[start, end, [lemma, compound_part, ...]], ...] over the ORIGINAL string.
+    Character offsets are what lets us highlight surface forms later.
     """
     if not text or not text.strip():
         return []
-
-    Txt = _analyser()
-    doc = Txt(text)
+    _warm()
+    doc = Text(text)
     doc.tag_layer("morph_analysis")
 
-    lemmas: list[str] = []
+    out = []
     for span in doc.morph_analysis:
-        ann = span.annotations[0]          # disambiguated best analysis
+        ann = span.annotations[0]
         if ann.partofspeech in SKIP_POS:
             continue
-
-        lemma = (ann.lemma or span.text).lower().replace("_", "").replace("=", "")
-        lemma = _TSQUERY_UNSAFE.sub("", lemma)
-        if not lemma or lemma in STOPWORDS:
-            continue
-
-        lemmas.append(lemma)
-
-        # Estonian compounds: "töövõimetoetus" -> "töövõime" + "toetus"
+        lemmas = {_clean(ann.lemma or span.text)}
+        # keep every ambiguous reading – better recall for highlighting
+        lemmas |= {_clean(a.lemma) for a in span.annotations if a.lemma}
         if split_compounds:
             parts = [p for p in (ann.root_tokens or ()) if len(p) > 2]
             if len(parts) > 1:
-                lemmas.extend(p.lower() for p in parts)
-
-    return lemmas
+                lemmas |= {_clean(p) for p in parts}
+        lemmas = {l for l in lemmas if l}
+        if not lemmas:
+            continue
+        out.append([span.start, span.end, sorted(lemmas)])
+    return out
 
 def lemmatized_text(text: str) -> str:
-    return " ".join(lemmatize(text))
+    return " ".join(l[2][0] for l in lemma_map(text) if l[2][0] not in STOPWORDS)
 
 @lru_cache(maxsize=2048)
 def lemmatize_query(q: str) -> tuple[str, ...]:
-    """Cached lemmatisation of user queries (same searches repeat a lot)."""
-    return tuple(lemmatize(q))
+    return tuple(l[2][0] for l in lemma_map(q, split_compounds=False) if l[2][0] not in STOPWORDS)

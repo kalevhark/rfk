@@ -3,7 +3,7 @@ from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 
 from .managers import RFKQuerySet
-from .nlp import lemmatized_text
+from .nlp import lemma_map, lemmatized_text
 
 # Create your models here.
 class RFK(models.Model):
@@ -50,11 +50,11 @@ class RFK(models.Model):
             GinIndex(fields=["search_vector"], name="document_sv_gin"),
         ]
 
-    def build_lemmas(self) -> None:
-        self.Translated_title_lemmas = lemmatized_text(self.Translated_title)
-        self.Translated_description_lemmas = lemmatized_text(self.Translated_description)
-
     def save(self, *args, **kwargs):
-        self.build_lemmas()
+        self.Translated_title_lemma_map = lemma_map(self.Translated_title)
+        self.Translated_description_lemma_map  = lemma_map(self.Translated_description)
+        self.Translated_title_lemmas = " ".join(l[2][0] for l in self.Translated_title_lemma_map)
+        self.Translated_description_lemmas  = " ".join(l[2][0] for l in self.Translated_description_lemma_map)
         super().save(*args, **kwargs)
         type(self).objects.filter(pk=self.pk).update_search_vector()
+

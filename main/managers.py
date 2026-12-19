@@ -1,104 +1,76 @@
-from django.contrib.postgres.search import (
-    SearchHeadline, SearchQuery, SearchRank, SearchVector,
-)
+from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db import models
-from django.db.models import F, Q, Value
-from django.db.models.functions import Greatest
-
+from django.db.models import F, Value
+from .highlight import make_headline, match_spans
 from .nlp import lemmatize_query
 
-CONFIG = "simple"  # lemmas are already normalised – do NOT stem them again
+CONFIG = "simple"
 
 
 class RFKQuerySet(models.QuerySet):
+    """
+    page = RFK.objects.search("puudega inimese kaart")[:20]
 
-    # ---------- indexing ----------
+    # 3 snippets, ±6 words context
+    for d in page.highlight("puudega inimese kaart"):
+        print(d.headline_Translated_description, d.Translated_description)
+
+    # detail view: mark EVERY matching fragment in the whole document
+    doc = RFK.objects.filter(pk=pk).highlight(q, mark_all_matches=True)[0]
+
+    # phrase mode marks the whole inflected phrase as one <mark>
+    RFK.objects.search(q, mode="phrase")[:20].highlight(q, mode="phrase")
+
+    """
+
     def update_search_vector(self):
-        return self.update(
-            search_vector=(
-                SearchVector("Translated_title_lemmas", weight="A", config=CONFIG)
-                + SearchVector("Translated_description_lemmas", weight="B", config=CONFIG)
-            )
-        )
+        return self.update(search_vector=(
+            SearchVector("Translated_title_lemmas", weight="A", config=CONFIG)
+          + SearchVector("Translated_description_lemmas",  weight="B", config=CONFIG)))
 
-    # ---------- searching ----------
     @staticmethod
-    def _build_tsquery(user_input: str, *, mode: str = "and", prefix: bool = True):
-        """
-        Turn a natural Estonian query into a SearchQuery over EstNLTK lemmas.
-        mode: 'and' | 'or' | 'phrase'
-        """
+    def _tsquery(user_input, *, mode="and", prefix=True):
         lemmas = lemmatize_query(user_input)
         if not lemmas:
             return None
-
         if mode == "phrase":
-            # lemma1 <-> lemma2 <-> lemma3  (adjacency is preserved by lemmatize())
-            raw = " <-> ".join(lemmas)
-            return SearchQuery(raw, search_type="raw", config=CONFIG)
-
+            return SearchQuery(" <-> ".join(lemmas), search_type="raw", config=CONFIG)
         op = " & " if mode == "and" else " | "
         terms = [f"{l}:*" if prefix else l for l in lemmas]
         return SearchQuery(op.join(terms), search_type="raw", config=CONFIG)
 
-    def search(self, user_input: str, *, mode: str = "and", min_rank: float = 0.0):
-        query = self._build_tsquery(user_input, mode=mode)
-        if query is None:
+    def search(self, user_input, *, mode="and"):
+        q = self._tsquery(user_input, mode=mode)
+        if q is None:
             return self.none()
+        return (self.annotate(rank=SearchRank(F("search_vector"), q, normalization=Value(32)))
+                    .filter(search_vector=q)
+                    .order_by("-rank"))
 
-        qs = (
-            self.annotate(rank=SearchRank(F("search_vector"), query, normalization=Value(32)))
-                .filter(search_vector=query)
-        )
-        if min_rank:
-            qs = qs.filter(rank__gte=min_rank)
-        return qs.order_by("-rank")
-
-    def search_with_highlight(self, user_input: str, **kw):
-        """Rank on lemmas, but highlight the ORIGINAL Estonian surface forms."""
-        query = self._build_tsquery(user_input, **kw)
-        if query is None:
-            return self.none()
-
-        return (
-            self.annotate(
-                rank=SearchRank(F("search_vector"), query),
-                translated_title_marked=SearchHeadline(
-                    "Translated_title",
-                    SearchQuery(
-                        " | ".join(lemmatize_query(user_input)),
-                        search_type="raw", config=CONFIG,
-                    ),
-                    # start_sel="<mark>", stop_sel="</mark>",
-                    max_words=40, min_words=20, config=CONFIG,
-                ),
-                translated_description_marked=SearchHeadline(
-                    "Translated_description",
-                    SearchQuery(
-                        " | ".join(lemmatize_query(user_input)),
-                        search_type="raw", config=CONFIG,
-                    ),
-                    start_sel="<mark>", stop_sel="</mark>",
-                    max_words=40, min_words=20, config=CONFIG,
-                ),
-            )
-            .filter(search_vector=query)
-            .order_by("-rank")
-        )
-
-    # ---------- graceful fallback for names / codes EstNLTK can't lemmatise ----------
-    def search_fuzzy(self, user_input: str):
-        """FTS on lemmas OR trigram similarity on raw text (needs pg_trgm)."""
-        from django.contrib.postgres.search import TrigramSimilarity
-
-        query = self._build_tsquery(user_input)
-        qs = self.annotate(
-            trgm=Greatest(
-                TrigramSimilarity("Translated_title", user_input),
-                TrigramSimilarity("Translated_description", user_input),
-            )
-        )
-        cond = Q(trgm__gt=0.25)
-        if query is not None:
-            cond |= Q(search_vector=query)
-        return qs.filter(cond).order_by("-trgm")
+    # ---- highlighting happens on the PAGE only, never on the whole result set ----
+    def highlight(
+            self, 
+            user_input, *, 
+            mode="or", 
+            prefix=True, 
+            fields=("Translated_description", "Translated_title"),
+            radius=6, 
+            max_fragments=3, 
+            mark_all_matches=False
+        ):
+        """
+        Returns a *list* of objects with .headline_<field> attributes.
+        mark_all_matches=True -> every matching lemma in the full text is marked.
+        """
+        q_lemmas = lemmatize_query(user_input)
+        objs = list(self)
+        for obj in objs:
+            for f in fields:
+                text  = getattr(obj, f) or ""
+                lmap  = getattr(obj, f"{f}_lemma_map", None) or []
+                spans = match_spans(lmap, q_lemmas, mode=mode, prefix=prefix)
+                setattr(obj, f"headline_{f}", make_headline(
+                    text, spans, radius=radius,
+                    max_fragments=None if mark_all_matches else max_fragments))
+                setattr(obj, f"hits_{f}", len(spans))
+        return objs
