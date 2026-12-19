@@ -143,14 +143,20 @@ def get_icf_group(code):
     return codestr
 
 def get_rfk_title(code):
-    if code[0] in icf_eng.keys():
-        try:
-            title = icf_eng[code]['Translated_title']
-            if not title and icf_eng[code]['parent']:
-                title = get_rfk_title(icf_eng[code]['parent'])
-        except KeyError: # ilmselt osaline kood nt b23
-            title = ''
-    else:
+    
+    # if code[0] in icf_eng.keys():
+    #     try:
+    #         title = icf_eng[code]['Translated_title']
+    #         if not title and icf_eng[code]['parent']:
+    #             title = get_rfk_title(icf_eng[code]['parent'])
+    #     except KeyError: # ilmselt osaline kood nt b23
+    #         title = ''
+    # else:
+    #     title = 'Täpsustamata'
+    try:
+        entity = RFK.objects.get(code=code)
+        title = entity.Translated_title
+    except:
         title = 'Täpsustamata'
     return title
 
