@@ -218,7 +218,15 @@ def get_icf_matches(request=None, q=''):
             translated_description = icf_eng[key]['Translated_description']
             translated_description_formatted = highlight_matches(phrases, translated_description)
             translated_inclusions = icf_eng[key]['Translated_inclusions']
+            if translated_inclusions:
+                translated_inclusions_formatted = "Kaasa arvatud: " + translated_inclusions
+            else:
+                translated_inclusions_formatted = ""
             translated_exclusions = icf_eng[key]['Translated_exclusions']
+            if translated_exclusions:
+                translated_exclusions_formatted = "Välja arvatud: " + translated_exclusions
+            else:
+                translated_exclusions_formatted = ""
             matches.append(
                 (
                     f"""
@@ -243,8 +251,8 @@ def get_icf_matches(request=None, q=''):
                     """,
                     translated_title_formatted,
                     translated_description_formatted,
-                    translated_inclusions,
-                    translated_exclusions,
+                    translated_inclusions_formatted,
+                    translated_exclusions_formatted,
                     # ' '.join([code, translated_title])
                 )
             )
