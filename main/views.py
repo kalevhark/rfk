@@ -68,18 +68,18 @@ class ICF_Est_New():
     # 'Translated_title', 'Translated_description', 'Translated_inclusions', 'Translated_exclusions']
 
     def __init__(self):
-        # self.df = dict()
-        # with open(STATIC_DIR / f'{FILE_VER}.csv', newline='', encoding='windows-1252') as csvfile:
-        #     reader = csv.DictReader(csvfile, delimiter=';', quotechar='"')
-        #     n = 0
-        #     for row in reader:
-        #         if row['code']:
-        #             self.df[row['code']] = row
-        #             n += 1
         self.df = dict()
-        icf_codes = RFK.objects.values()
-        for item in icf_codes:
-            self.df[item['code']] = item
+        with open(STATIC_DIR / f'{FILE_VER}.csv', newline='', encoding='windows-1252') as csvfile:
+            reader = csv.DictReader(csvfile, delimiter=';', quotechar='"')
+            n = 0
+            for row in reader:
+                if row['code']:
+                    self.df[row['code']] = row
+                    n += 1
+        # self.df = dict()
+        # icf_codes = RFK.objects.values()
+        # for item in icf_codes:
+        #     self.df[item['code']] = item
         # print(n, len(self.df), self.df['b28013'])
 
 icf_eng = ICF_Est_New().df
@@ -96,41 +96,41 @@ class ICFEtOfficial:
     # 'Translated_title', 'Translated_description', 'Translated_inclusions', 'Translated_exclusions']
     def __init__(self):
         self.VERSION = '1.0.0'
-        # wb = openpyxl.load_workbook(STATIC_DIR / f'VS-rfk-{self.VERSION}.xlsx')
-        # ws = wb.active
-        # self.codeset = dict()
-        # for row in ws.iter_rows(
-        #         min_row=2, max_row=None,
-        #         min_col=1, max_col=11,
-        #         values_only=True
-        # ):
-        #     self.codeset[row[0]] = {
-        #         'version': row[10],
-        #         'Dimension': row[0][0], # d, b etc ametlikus klassifikaatoris ei ole kasutusel
-        #         'Chapter': row[0][1] if len(row[0]) > 1 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
-        #         'Block': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'SecondLevel': row[0][2:4] if len(row[0]) > 2 else '0', # 10, 11 etc ametlikus klassifikaatoris ei ole kasutusel
-        #         'ThirdLevel': row[0][4] if len(row[0]) > 4 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
-        #         'FourthLevel': row[0][5] if len(row[0]) > 5 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
-        #         'levelno': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'code':  row[0], 
-        #         'parent': row[8],
-        #         'mlsort': row[4], # ametlikus klassifikaatoris ei ole kasutusel
-        #         'leafnode': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'Title': row[2], 
-        #         'Description': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'Inclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'Exclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'selected': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'Translated_title': row[1],
-        #         'Translated_description': row[3],
-        #         'Translated_inclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #         'Translated_exclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
-        #     }
+        wb = openpyxl.load_workbook(STATIC_DIR / f'VS-rfk-{self.VERSION}.xlsx')
+        ws = wb.active
         self.codeset = dict()
-        icf_codes = RFK.objects.values()
-        for item in icf_codes:
-            self.codeset[item['code']] = item
+        for row in ws.iter_rows(
+                min_row=2, max_row=None,
+                min_col=1, max_col=11,
+                values_only=True
+        ):
+            self.codeset[row[0]] = {
+                'version': row[10],
+                'Dimension': row[0][0], # d, b etc ametlikus klassifikaatoris ei ole kasutusel
+                'Chapter': row[0][1] if len(row[0]) > 1 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
+                'Block': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'SecondLevel': row[0][2:4] if len(row[0]) > 2 else '0', # 10, 11 etc ametlikus klassifikaatoris ei ole kasutusel
+                'ThirdLevel': row[0][4] if len(row[0]) > 4 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
+                'FourthLevel': row[0][5] if len(row[0]) > 5 else '0', # 1, 2 etc ametlikus klassifikaatoris ei ole kasutusel
+                'levelno': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'code':  row[0], 
+                'parent': row[8],
+                'mlsort': row[4], # ametlikus klassifikaatoris ei ole kasutusel
+                'leafnode': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'Title': row[2], 
+                'Description': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'Inclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'Exclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'selected': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'Translated_title': row[1],
+                'Translated_description': row[3],
+                'Translated_inclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
+                'Translated_exclusions': None, # ametlikus klassifikaatoris ei ole kasutusel
+            }
+        # self.codeset = dict()
+        # icf_codes = RFK.objects.values()
+        # for item in icf_codes:
+        #     self.codeset[item['code']] = item
 
 icf_et_official = ICFEtOfficial().codeset
 
