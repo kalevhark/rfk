@@ -82,7 +82,7 @@ class ICF_Est_New():
             self.df[item['code']] = item
         # print(n, len(self.df), self.df['b28013'])
 
-icf_eng = ICF_Est_New().df
+# icf_eng = ICF_Est_New().df
 
 class ICFEtOfficial:
     # Loeb ICF kooditabeli sõnastikuks:
@@ -132,7 +132,7 @@ class ICFEtOfficial:
         for item in icf_codes:
             self.codeset[item['code']] = item
 
-icf_et_official = ICFEtOfficial().codeset
+# icf_et_official = ICFEtOfficial().codeset
 
 def get_icf_group(code):
     # Tagastab valitud koodi koodigrupi vahemiku d4105 -> d410-d429
