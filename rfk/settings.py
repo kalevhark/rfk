@@ -12,18 +12,19 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 
 import configparser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
+PROJECT_DIR = Path(__file__).resolve().parent
 
 # Access configparser to load variable values
 config = configparser.RawConfigParser(
     allow_no_value=True,
     interpolation=None
 )
-config.read(BASE_DIR / 'rfk' / 'settings.ini')
+# config.read(BASE_DIR / 'rfk' / 'settings.ini')
+config.read('%s/settings.ini' % (PROJECT_DIR))
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config['django']['SECRET_KEY']
@@ -32,8 +33,7 @@ SECRET_KEY = config['django']['SECRET_KEY']
 DEBUG = config['django'].getboolean('DEBUG', fallback=False)
 
 ALLOWED_HOSTS = [
-    # 'localhost', '127.0.0.1',
-    'rfk.ee', 'www.rfk.ee', # '18.217.179.154',
+    'rfk.ee', 'www.rfk.ee',
     '63.33.55.93', # t4g.small
     '127.0.0.1', 'localhost',
     'testserver',
@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    'django.contrib.postgres', # Trigram similarity support
     'django.contrib.staticfiles',
     'corsheaders', # https://github.com/adamchainz/django-cors-headers
     'ajax_select',  # ajax selectväljad https://github.com/crucialfelix/django-ajax-selects
@@ -94,9 +95,21 @@ WSGI_APPLICATION = 'rfk.wsgi.application'
 # https://docs.djangoproject.com/en/3.2/ref/settings/#databases
 
 DATABASES = {
+    # 'default': {
+    #     'ENGINE': 'django.db.backends.sqlite3',
+    #     'NAME': BASE_DIR / 'db.sqlite3',
+    # }
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE':   'django.db.backends.postgresql',
+        'NAME':     'rfk_db',
+        'USER':     config['postgresql']['PSQL_USER'],
+        'PASSWORD': config['postgresql']['PSQL_PSWD'],
+        'HOST':     'localhost',
+        'PORT':     '5432',
+        'CONN_MAX_AGE': 600,
+        'TEST': {
+            'MIRROR': 'default',
+        }
     }
 }
 
@@ -123,9 +136,10 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'et'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Tallinn'
+EST_TZ = ZoneInfo("Europe/Tallinn")
 
 USE_I18N = True
 
