@@ -55,7 +55,7 @@ class RFKQuerySet(models.QuerySet):
                     normalization=Value(32)
                 )
             )
-            .filter(search_vector=q)
+            .filter(Q(search_vector=q) | Q(Translated_description__icontains=user_input))
             .order_by("-rank")
         )
         return q_in_fields
@@ -66,7 +66,11 @@ class RFKQuerySet(models.QuerySet):
         user_input, *, 
         mode="or", 
         prefix=True, 
-        fields=("code", "Translated_description", "Translated_title"),
+        fields=(
+            "code", 
+            "Translated_description", 
+            "Translated_title"
+        ),
         radius=6, 
         max_fragments=3, 
         mark_all_matches=False

@@ -208,54 +208,118 @@ def get_icf_matches(request=None, q=''):
         q = request.GET.get('q', '')
     phrases = q.lower().split(' ')
     matches = []
-    for key in icf_eng.keys():
-        slug = ' '.join([icf_eng[key][field].lower() for field in ['code', 'Translated_title', 'Translated_description']])
-        if all([(slug.find(phrase) > -1) for phrase in phrases]):
-            code = icf_eng[key]['code']
-            code_translated = highlight_matches(phrases, code)
-            translated_title = icf_eng[key]['Translated_title']
+    # vana versioon
+    # for key in icf_eng.keys():
+    #     slug = ' '.join([icf_eng[key][field].lower() for field in ['code', 'Translated_title', 'Translated_description']])
+    #     if all([(slug.find(phrase) > -1) for phrase in phrases]):
+    #         code = icf_eng[key]['code']
+    #         code_translated = highlight_matches(phrases, code)
+    #         translated_title = icf_eng[key]['Translated_title']
+    #         translated_title_formatted = highlight_matches(phrases, translated_title)
+    #         translated_description = icf_eng[key]['Translated_description']
+    #         translated_description_formatted = highlight_matches(phrases, translated_description)
+    #         translated_inclusions = icf_eng[key]['Translated_inclusions']
+    #         if translated_inclusions:
+    #             translated_inclusions_formatted = "Kaasa arvatud: " + translated_inclusions
+    #         else:
+    #             translated_inclusions_formatted = ""
+    #         translated_exclusions = icf_eng[key]['Translated_exclusions']
+    #         if translated_exclusions:
+    #             translated_exclusions_formatted = "Välja arvatud: " + translated_exclusions
+    #         else:
+    #             translated_exclusions_formatted = ""
+    #         matches.append(
+    #             (
+    #                 f"""
+    #                 <a
+    #                           class="copylink"
+    #                           data-bs-toggle="tooltip" data-bs-placement="top" title="kopeeri '{code} {translated_title}' lõikelauale"
+    #                           onclick="getLinkCopy(this)"
+    #                           id="{code}"
+    #                           data-uri="{code} {translated_title}"
+    #                 >
+    #                     <strong>{code_translated}</strong>
+    #                     <span
+    #                         class="copylink-confirmation"
+    #                         id="linkCopyTooltip_{code}"
+    #                     >
+    #                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
+    #                             <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/>
+    #                             <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/>
+    #                         </svg>
+    #                     </span>
+    #                 </a>
+    #                 """,
+    #                 translated_title_formatted,
+    #                 translated_description_formatted,
+    #                 translated_inclusions_formatted,
+    #                 translated_exclusions_formatted,
+    #                 # ' '.join([code, translated_title])
+    #             )
+    #         )
+    # uus versioon
+    # otsime kõigepealt vastet koodide seas
+    qs = RFK.objects.filter(code__icontains=q)
+    if qs:
+        found_codes = True
+    else:
+        qs = (
+            RFK.objects.search(q, mode="phrase")[:100]
+            .highlight(q, mode="phrase")
+        )
+        found_codes = False
+    for row in qs:
+        code = row.code
+        code_translated = highlight_matches(phrases, code)
+        translated_title = row.Translated_title
+        if found_codes:
             translated_title_formatted = highlight_matches(phrases, translated_title)
-            translated_description = icf_eng[key]['Translated_description']
+        else:
+            translated_title_formatted = row.headline_Translated_title
+        translated_description = highlight_matches(phrases, row.Translated_description)
+        if found_codes:
             translated_description_formatted = highlight_matches(phrases, translated_description)
-            translated_inclusions = icf_eng[key]['Translated_inclusions']
-            if translated_inclusions:
-                translated_inclusions_formatted = "Kaasa arvatud: " + translated_inclusions
-            else:
-                translated_inclusions_formatted = ""
-            translated_exclusions = icf_eng[key]['Translated_exclusions']
-            if translated_exclusions:
-                translated_exclusions_formatted = "Välja arvatud: " + translated_exclusions
-            else:
-                translated_exclusions_formatted = ""
-            matches.append(
-                (
-                    f"""
-                    <a
-                              class="copylink"
-                              data-bs-toggle="tooltip" data-bs-placement="top" title="kopeeri '{code} {translated_title}' lõikelauale"
-                              onclick="getLinkCopy(this)"
-                              id="{code}"
-                              data-uri="{code} {translated_title}"
+        else:
+            translated_description_formatted = highlight_matches(phrases, row.headline_Translated_description)
+        translated_inclusions = row.Translated_inclusions
+        if translated_inclusions:
+            translated_inclusions_formatted = "Kaasa arvatud: " + translated_inclusions
+        else:
+            translated_inclusions_formatted = ""
+        translated_exclusions = row.Translated_exclusions
+        if translated_exclusions:
+            translated_exclusions_formatted = "Välja arvatud: " + translated_exclusions
+        else:
+            translated_exclusions_formatted = ""
+        matches.append(
+            (
+                f"""
+                <a
+                            class="copylink"
+                            data-bs-toggle="tooltip" data-bs-placement="top" title="kopeeri '{code} {translated_title}' lõikelauale"
+                            onclick="getLinkCopy(this)"
+                            id="{code}"
+                            data-uri="{code} {translated_title}"
+                >
+                    <strong>{code_translated}</strong>
+                    <span
+                        class="copylink-confirmation"
+                        id="linkCopyTooltip_{code}"
                     >
-                        <strong>{code_translated}</strong>
-                        <span
-                            class="copylink-confirmation"
-                            id="linkCopyTooltip_{code}"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
-                                <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/>
-                                <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/>
-                            </svg>
-                        </span>
-                    </a>
-                    """,
-                    translated_title_formatted,
-                    translated_description_formatted,
-                    translated_inclusions_formatted,
-                    translated_exclusions_formatted,
-                    # ' '.join([code, translated_title])
-                )
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-clipboard" viewBox="0 0 16 16">
+                            <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/>
+                            <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/>
+                        </svg>
+                    </span>
+                </a>
+                """,
+                translated_title_formatted,
+                translated_description_formatted,
+                translated_inclusions_formatted,
+                translated_exclusions_formatted,
+                # ' '.join([code, translated_title])
             )
+        )
     if request:
         return JsonResponse(
             {
