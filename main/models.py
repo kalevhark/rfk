@@ -64,6 +64,7 @@ class RFK(models.Model):
         return self.code
 
     class Meta:
+        ordering = ['Dimension', 'Chapter', 'SecondLevel', 'ThirdLevel', 'FourthLevel']
         indexes = [
             GinIndex(fields=["search_vector"], name="document_sv_gin"),
         ]
