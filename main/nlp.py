@@ -1,3 +1,6 @@
+# EstNLTK lemmatiser (thread-safe, cached)
+# Vabamorf is expensive to initialise and is not thread-safe, so keep one instance per thread.
+
 import re, threading
 from functools import lru_cache
 from estnltk import Text

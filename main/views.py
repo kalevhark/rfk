@@ -1931,7 +1931,7 @@ def prt(request):
     )
 
 
-def j6ul2024(request):
+def j6ul(request):
     rfk_codes_b = [
         'b535.1', # Seedesüsteemiga seonduvad aistingud
         'b1265.0', # Optimism
@@ -1958,7 +1958,7 @@ def j6ul2024(request):
     random.shuffle(rfk_codes_e)
     return render(
         request,
-        'main/j6ul2024.html',
+        'main/j6ul.html',
         {
             'snowflakes': range(1, 108),
             'rfk_code_verbose_b1': get_icf_code_verbose(request=None, code=rfk_codes_b[0], flat=False),

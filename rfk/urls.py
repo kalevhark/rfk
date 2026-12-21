@@ -73,6 +73,6 @@ urlpatterns = [
     path('kysimustik10/', views.kysimustik10, name='kysimustik10'),
     path('main/', include('main.urls')),
     path('sihtnumber/', include('sihtnumber.urls')),
-    path('j6ul2024/', views.j6ul2024, name='j6ul2024'),
+    path('j6ul/', views.j6ul, name='j6ul'),
     path('admin/', admin.site.urls),
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
