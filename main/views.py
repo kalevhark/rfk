@@ -265,7 +265,7 @@ def get_icf_matches(request=None, q=''):
     else:
         qs = (
             RFK.objects.search(q, mode="phrase")[:100]
-            .highlight(q, mode="phrase")
+            .highlight(q, mode="phrase", mark_all_matches=True)
         )
         found_codes = False
     for row in qs:

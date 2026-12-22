@@ -71,7 +71,7 @@ class RFKQuerySet(models.QuerySet):
             "Translated_description", 
             "Translated_title"
         ),
-        radius=6, 
+        radius=60, 
         max_fragments=3, 
         mark_all_matches=False
     ):
